@@ -1,5 +1,14 @@
 # Log
 
+> [!WARNING]
+>
+> This module path is deprecated and will not receive further updates. Use
+> [`charm.land/log/v2`](https://pkg.go.dev/charm.land/log/v2) instead:
+>
+> ```bash
+> go get charm.land/log/v2@latest
+> ```
+
 <p>
     <picture>
       <source media="(prefers-color-scheme: light)" srcset="https://user-images.githubusercontent.com/25087/219742757-c8afe0d9-608a-4845-a555-ef59c0af9ebc.png" width="359">

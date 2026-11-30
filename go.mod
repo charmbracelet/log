@@ -1,3 +1,4 @@
+// Deprecated: use charm.land/log/v2 instead.
 module github.com/charmbracelet/log
 
 go 1.21
