@@ -164,6 +164,39 @@ func writeSpace(w io.Writer, first bool) {
 	}
 }
 
+// escapeMessage escapes control characters in a log message while keeping any
+// embedded newlines, so that messages stay readable as multiple lines but can
+// no longer rewrite the terminal line they were printed on. Control characters
+// reaching the formatter through a message, for example an error string built
+// with fmt.Errorf and then logged via log.Error(err.Error()), would otherwise
+// be written out verbatim and interpreted by the terminal.
+func escapeMessage(msg string) string {
+	if !strings.ContainsFunc(msg, unicode.IsControl) {
+		return msg
+	}
+
+	var b strings.Builder
+	b.Grow(len(msg))
+	for _, r := range msg {
+		switch {
+		case r == '\n':
+			b.WriteRune(r)
+		case r == '\t':
+			b.WriteString(`\t`)
+		case r == '\r':
+			b.WriteString(`\r`)
+		case unicode.IsControl(r):
+			b.WriteString(`\u`)
+			for s := 12; s >= 0; s -= 4 {
+				b.WriteByte(lowerhex[r>>uint(s)&0xF])
+			}
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
 func (l *Logger) textFormatter(keyvals ...any) {
 	st := l.styles
 	lenKeyvals := len(keyvals)
@@ -209,7 +242,7 @@ func (l *Logger) textFormatter(keyvals ...any) {
 			}
 		case MessageKey:
 			if msg := keyvals[i+1]; msg != nil {
-				m := fmt.Sprint(msg)
+				m := escapeMessage(fmt.Sprint(msg))
 				m = st.Message.Render(m)
 				writeSpace(&l.b, firstKey)
 				l.b.WriteString(m)
