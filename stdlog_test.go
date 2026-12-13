@@ -68,6 +68,11 @@ func TestStdLog_forceLevel(t *testing.T) {
 			level:    InfoLevel,
 		},
 		{
+			name:     "fatal",
+			expected: "FATAL coffee\n",
+			level:    FatalLevel,
+		},
+		{
 			name:     "error",
 			expected: "ERROR coffee\n",
 			level:    ErrorLevel,
