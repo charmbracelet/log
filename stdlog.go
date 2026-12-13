@@ -14,16 +14,8 @@ func (l *stdLogWriter) Write(p []byte) (n int, err error) {
 	str := strings.TrimSuffix(string(p), "\n")
 
 	if l.opt != nil {
-		switch l.opt.ForceLevel { //nolint:exhaustive
-		case DebugLevel:
-			l.l.Debug(str)
-		case InfoLevel:
-			l.l.Info(str)
-		case WarnLevel:
-			l.l.Warn(str)
-		case ErrorLevel:
-			l.l.Error(str)
-		}
+		// A forced level controls severity, not whether the program exits.
+		l.l.Log(l.opt.ForceLevel, str)
 	} else {
 		switch {
 		case strings.HasPrefix(str, "DEBUG"):
@@ -62,6 +54,8 @@ func (l *Logger) StandardLog(opts ...StandardLogOptions) *log.Logger {
 	}
 	if len(opts) > 0 {
 		sl.opt = &opts[0]
+		// Forced levels call Log directly, skipping the Info/Debug/etc. wrapper.
+		nl.callerOffset--
 	}
 	return log.New(sl, "", 0)
 }
