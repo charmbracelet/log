@@ -62,6 +62,13 @@ func (l *Logger) Log(level Level, msg any, keyvals ...any) {
 		return
 	}
 
+	// Hold the lock for the whole call: the log path reads the prefix, the
+	// formatter, the time function, the fields and the styles, and every
+	// setter writes them under this same lock. Reading them outside it raced
+	// with a Log call on another goroutine (#176).
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
 	var frame runtime.Frame
 	if l.reportCaller {
 		// Skip log.log, the caller, and any offset added.
@@ -121,8 +128,6 @@ func (l *Logger) handle(level Level, ts time.Time, frames []runtime.Frame, msg a
 		kvs = append(kvs, ErrMissingValue)
 	}
 
-	l.mu.Lock()
-	defer l.mu.Unlock()
 	switch l.formatter {
 	case LogfmtFormatter:
 		l.logfmtFormatter(kvs...)
