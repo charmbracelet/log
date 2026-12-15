@@ -3,6 +3,8 @@ package log
 import (
 	"log"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 type stdLogWriter struct {
@@ -26,15 +28,15 @@ func (l *stdLogWriter) Write(p []byte) (n int, err error) {
 		}
 	} else {
 		switch {
-		case strings.HasPrefix(str, "DEBUG"):
+		case hasStandardLogPrefix(str, "DEBUG"):
 			l.l.Debug(strings.TrimSpace(str[5:]))
-		case strings.HasPrefix(str, "INFO"):
+		case hasStandardLogPrefix(str, "INFO"):
 			l.l.Info(strings.TrimSpace(str[4:]))
-		case strings.HasPrefix(str, "WARN"):
+		case hasStandardLogPrefix(str, "WARN"):
 			l.l.Warn(strings.TrimSpace(str[4:]))
-		case strings.HasPrefix(str, "ERROR"):
+		case hasStandardLogPrefix(str, "ERROR"):
 			l.l.Error(strings.TrimSpace(str[5:]))
-		case strings.HasPrefix(str, "ERR"):
+		case hasStandardLogPrefix(str, "ERR"):
 			l.l.Error(strings.TrimSpace(str[3:]))
 		default:
 			l.l.Info(str)
@@ -44,6 +46,16 @@ func (l *stdLogWriter) Write(p []byte) (n int, err error) {
 	return len(p), nil
 }
 
+func hasStandardLogPrefix(message, prefix string) bool {
+	remainder, ok := strings.CutPrefix(message, prefix)
+	if !ok || remainder == "" {
+		return ok
+	}
+
+	next, _ := utf8.DecodeRuneInString(remainder)
+	return next != '_' && !unicode.IsLetter(next) && !unicode.IsNumber(next) && !unicode.IsMark(next)
+}
+
 // StandardLogOptions can be used to configure the standard log adapter.
 type StandardLogOptions struct {
 	ForceLevel Level
@@ -51,7 +63,7 @@ type StandardLogOptions struct {
 
 // StandardLog returns a standard logger from Logger. The returned logger
 // can infer log levels from message prefix. Expected prefixes are DEBUG, INFO,
-// WARN, ERROR, and ERR.
+// WARN, ERROR, and ERR at a word boundary.
 func (l *Logger) StandardLog(opts ...StandardLogOptions) *log.Logger {
 	nl := l.With()
 	// The caller stack is
