@@ -37,6 +37,36 @@ func TestStdLog(t *testing.T) {
 			expected: "ERROR coffee\n",
 			f:        func(l *log.Logger) { l.Print("ERROR coffee") },
 		},
+		{
+			name:     "short error level",
+			expected: "ERROR coffee\n",
+			f:        func(l *log.Logger) { l.Print("ERR coffee") },
+		},
+		{
+			name:     "colon after a level",
+			expected: "ERROR : coffee\n",
+			f:        func(l *log.Logger) { l.Print("ERROR: coffee") },
+		},
+		{
+			name:     "word starting with debug",
+			expected: "INFO  DEBUGGER waiting\n",
+			f:        func(l *log.Logger) { l.Print("DEBUGGER waiting") },
+		},
+		{
+			name:     "word starting with info",
+			expected: "INFO  INFORMATION ready\n",
+			f:        func(l *log.Logger) { l.Print("INFORMATION ready") },
+		},
+		{
+			name:     "error code starting with err",
+			expected: "INFO  ERR_42\n",
+			f:        func(l *log.Logger) { l.Print("ERR_42") },
+		},
+		{
+			name:     "unicode letter after info",
+			expected: "INFO  INFOé\n",
+			f:        func(l *log.Logger) { l.Print("INFOé") },
+		},
 	}
 	for _, c := range cases {
 		buf.Reset()
