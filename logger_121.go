@@ -35,6 +35,11 @@ func (l *Logger) Handle(ctx context.Context, record slog.Record) error {
 		return nil
 	}
 
+	// See Logger.Log: the log path reads the fields the setters write, so it
+	// holds the lock for the whole call.
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
 	fields := make([]any, 0, record.NumAttrs()*2)
 	record.Attrs(func(a slog.Attr) bool {
 		fields = append(fields, a.Key, a.Value)
