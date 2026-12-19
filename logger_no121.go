@@ -34,7 +34,7 @@ func (l *Logger) Enabled(_ context.Context, level slog.Level) bool {
 func (l *Logger) Handle(_ context.Context, record slog.Record) error {
 	fields := make([]any, 0, record.NumAttrs()*2)
 	record.Attrs(func(a slog.Attr) bool {
-		fields = append(fields, a.Key, a.Value)
+		fields = appendSlogAttrs(fields, []slogAttr{a})
 		return true
 	})
 	// Get the caller frame using the record's PC.
@@ -49,13 +49,26 @@ func (l *Logger) Handle(_ context.Context, record slog.Record) error {
 // Implements slog.Handler.
 func (l *Logger) WithAttrs(attrs []slog.Attr) slog.Handler {
 	fields := make([]any, 0, len(attrs)*2)
+	fields = appendSlogAttrs(fields, attrs)
+	return l.With(fields...)
+}
+
+func appendSlogAttrs(fields []any, attrs []slogAttr) []any {
 	for _, attr := range attrs {
-		if attr.Key == "" && attr.Value.Kind() == slog.KindAny && attr.Value.Any() == nil {
-			continue
+		if attr.Key == "" {
+			switch attr.Value.Kind() {
+			case slogKindGroup:
+				fields = appendSlogAttrs(fields, attr.Value.Group())
+				continue
+			case slog.KindAny:
+				if attr.Value.Any() == nil {
+					continue
+				}
+			}
 		}
 		fields = append(fields, attr.Key, attr.Value)
 	}
-	return l.With(fields...)
+	return fields
 }
 
 // WithGroup returns a new Handler with the given group name prepended to the
