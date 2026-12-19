@@ -270,6 +270,9 @@ func (l *Logger) SetTimeFormat(format string) {
 func (l *Logger) SetTimeFunction(f TimeFunction) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if f == nil {
+		f = func(t time.Time) time.Time { return t }
+	}
 	l.timeFunc = f
 }
 
@@ -307,6 +310,9 @@ func (l *Logger) SetFormatter(f Formatter) {
 func (l *Logger) SetCallerFormatter(f CallerFormatter) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if f == nil {
+		f = ShortCallerFormatter
+	}
 	l.callerFormatter = f
 }
 

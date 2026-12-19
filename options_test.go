@@ -27,6 +27,27 @@ func TestOptions(t *testing.T) {
 	require.NotNil(t, logger.timeFunc)
 }
 
+func TestSetNilCallbacks(t *testing.T) {
+	t.Run("time function", func(t *testing.T) {
+		var buf bytes.Buffer
+		logger := New(&buf)
+		logger.SetTimeFunction(nil)
+
+		require.NotPanics(t, func() { logger.Info("message") })
+		require.Equal(t, "INFO  message\n", buf.String())
+	})
+
+	t.Run("caller formatter", func(t *testing.T) {
+		var buf bytes.Buffer
+		logger := New(&buf)
+		logger.SetReportCaller(true)
+		logger.SetCallerFormatter(nil)
+
+		require.NotPanics(t, func() { logger.Info("message") })
+		require.Contains(t, buf.String(), "INFO  <log/options_test.go:")
+	})
+}
+
 func TestCallerFormatter(t *testing.T) {
 	var buf bytes.Buffer
 	l := NewWithOptions(colorprofile.NewWriter(&buf, os.Environ()), Options{ReportCaller: true})
