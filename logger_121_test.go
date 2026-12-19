@@ -276,3 +276,17 @@ func TestSlogAttr(t *testing.T) {
 		})
 	}
 }
+
+func TestSlogWithEmptyAttr(t *testing.T) {
+	var buf bytes.Buffer
+	h := NewWithOptions(&buf, Options{Formatter: JSONFormatter})
+	slog.New(h).With(slog.Attr{}).Info("message")
+	assert.Equal(t, `{"level":"info","msg":"message"}`+"\n", buf.String())
+}
+
+func TestSlogWithEmptyGroupName(t *testing.T) {
+	var buf bytes.Buffer
+	h := NewWithOptions(&buf, Options{Formatter: JSONFormatter})
+	slog.New(h).With(slog.Group("", slog.Int("a", 1))).Info("message")
+	assert.Equal(t, `{"level":"info","msg":"message","a":1}`+"\n", buf.String())
+}
