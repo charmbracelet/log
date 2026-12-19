@@ -276,3 +276,10 @@ func TestSlogAttr(t *testing.T) {
 		})
 	}
 }
+
+func TestSlogWithEmptyGroup(t *testing.T) {
+	var buf bytes.Buffer
+	h := New(&buf)
+	slog.New(h).WithGroup("charm").WithGroup("").Info("message")
+	assert.Equal(t, "INFO  charm: message\n", buf.String())
+}

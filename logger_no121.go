@@ -60,6 +60,9 @@ func (l *Logger) WithAttrs(attrs []slog.Attr) slog.Handler {
 //
 // Implements slog.Handler.
 func (l *Logger) WithGroup(name string) slog.Handler {
+	if name == "" {
+		return l
+	}
 	if l.prefix != "" {
 		name = l.prefix + "." + name
 	}
