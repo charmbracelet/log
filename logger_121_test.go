@@ -276,3 +276,10 @@ func TestSlogAttr(t *testing.T) {
 		})
 	}
 }
+
+func TestSlogWithEmptyAttr(t *testing.T) {
+	var buf bytes.Buffer
+	h := NewWithOptions(&buf, Options{Formatter: JSONFormatter})
+	slog.New(h).With(slog.Attr{}).Info("message")
+	assert.Equal(t, `{"level":"info","msg":"message"}`+"\n", buf.String())
+}

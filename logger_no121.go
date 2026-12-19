@@ -50,6 +50,9 @@ func (l *Logger) Handle(_ context.Context, record slog.Record) error {
 func (l *Logger) WithAttrs(attrs []slog.Attr) slog.Handler {
 	fields := make([]any, 0, len(attrs)*2)
 	for _, attr := range attrs {
+		if attr.Key == "" && attr.Value.Kind() == slog.KindAny && attr.Value.Any() == nil {
+			continue
+		}
 		fields = append(fields, attr.Key, attr.Value)
 	}
 	return l.With(fields...)
