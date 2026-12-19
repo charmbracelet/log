@@ -337,8 +337,14 @@ func (l *Logger) With(keyvals ...any) *Logger {
 	sl.b = bytes.Buffer{}
 	sl.mu = &sync.RWMutex{}
 	sl.helpers = &sync.Map{}
-	sl.fields = append(make([]any, 0, len(l.fields)+len(keyvals)), l.fields...)
+	sl.fields = append(make([]any, 0, len(l.fields)+len(keyvals)+2), l.fields...)
+	if len(sl.fields)%2 != 0 {
+		sl.fields = append(sl.fields, ErrMissingValue)
+	}
 	sl.fields = append(sl.fields, keyvals...)
+	if len(sl.fields)%2 != 0 {
+		sl.fields = append(sl.fields, ErrMissingValue)
+	}
 	sl.styles = &st
 	return &sl
 }

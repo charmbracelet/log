@@ -45,6 +45,13 @@ func TestSubLogger(t *testing.T) {
 			kvs:      []any{"foobar", "baz"},
 		},
 		{
+			name:     "nested sub logger preserves odd keyvals",
+			expected: "INFO  info foo=\"missing value\" bar=baz\n",
+			msg:      "info",
+			fields:   []any{"foo"},
+			kvs:      []any{"bar", "baz"},
+		},
+		{
 			name:     "emoji",
 			expected: "INFO  👍 🐱\n",
 			msg:      "👍 🐱",
@@ -59,6 +66,13 @@ func TestSubLogger(t *testing.T) {
 			assert.Equal(t, c.expected, buf.String())
 		})
 	}
+}
+
+func TestWithPreservesOddOptionsFields(t *testing.T) {
+	var buf bytes.Buffer
+	logger := NewWithOptions(&buf, Options{Fields: []any{"foo"}})
+	logger.With("bar", "baz").Info("info")
+	assert.Equal(t, "INFO  info foo=\"missing value\" bar=baz\n", buf.String())
 }
 
 func TestWrongLevel(t *testing.T) {
