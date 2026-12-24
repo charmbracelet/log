@@ -240,6 +240,11 @@ func TestSlogAttr(t *testing.T) {
 			kvs:      []any{slog.Group("g", slog.Bool("b", true))},
 		},
 		{
+			name:     "chained log valuers",
+			expected: `{"level":"info","msg":"message","lv":42}` + "\n",
+			kvs:      []any{"lv", testLogValue{slog.AnyValue(testLogValue{slog.IntValue(42)})}},
+		},
+		{
 			name:     "log valuer",
 			expected: `{"level":"info","msg":"message","lv":42}` + "\n",
 			kvs: []any{

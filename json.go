@@ -69,7 +69,7 @@ func (l *Logger) jsonFormatterItem(jw *jsonWriter, key, value any) {
 	case error:
 		jw.objectValue(v.Error())
 	case slogLogValuer:
-		l.writeSlogValue(jw, v.LogValue())
+		l.writeSlogValue(jw, slogAnyValue(v).Resolve())
 	case slogValue:
 		l.writeSlogValue(jw, v.Resolve())
 	case fmt.Stringer:
