@@ -152,6 +152,25 @@ log.Printf(format, "baking cookies") // prints regardless of log level
 log.With("err", err).Errorf("unable to start %s", "oven")
 ```
 
+### Muting a logger
+
+To turn off all output, including `Print` and `Printf`, use
+`SetOutput(io.Discard)`. This leaves the log level unchanged. Pass the original
+writer back to `SetOutput` to resume logging.
+
+```go
+logger := log.New(os.Stdout)
+logger.SetOutput(io.Discard)
+logger.Info("Preheating the oven")
+logger.Print("Checking the temperature")
+
+logger.SetOutput(os.Stdout)
+logger.Print("Cookies are ready!")
+```
+
+For the default logger, use `log.SetOutput(io.Discard)`. Muting only suppresses
+output. `Fatal` and `Fatalf` still call `os.Exit(1)`.
+
 ### Structured
 
 All the functions above take a message and key-value pairs of anything. The
