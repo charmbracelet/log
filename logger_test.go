@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -243,6 +244,64 @@ func TestLogWithRaceCondition(t *testing.T) {
 			}
 			done.Wait()
 		})
+	}
+}
+
+type blockingWriter struct {
+	entered    chan struct{}
+	release    chan struct{}
+	overlapped chan struct{}
+	overlap    sync.Once
+	active     atomic.Int32
+	first      atomic.Bool
+}
+
+func (w *blockingWriter) Write(p []byte) (int, error) {
+	w.active.Add(1)
+	if w.first.CompareAndSwap(false, true) {
+		close(w.entered)
+		<-w.release
+	} else if w.active.Load() > 1 {
+		w.overlap.Do(func() { close(w.overlapped) })
+	}
+	w.active.Add(-1)
+	return len(p), nil
+}
+
+func TestWithSerializesSharedWriter(t *testing.T) {
+	w := &blockingWriter{
+		entered:    make(chan struct{}),
+		release:    make(chan struct{}),
+		overlapped: make(chan struct{}),
+	}
+	parent := New(w)
+	child := parent.With("source", "child")
+	done := make(chan struct{}, 2)
+
+	go func() {
+		parent.Info("parent")
+		done <- struct{}{}
+	}()
+	<-w.entered
+
+	go func() {
+		child.Info("child")
+		done <- struct{}{}
+	}()
+
+	select {
+	case <-w.overlapped:
+		t.Error("With() should serialize writes shared with its parent")
+	case <-time.After(time.Second):
+	}
+
+	close(w.release)
+	for range 2 {
+		select {
+		case <-done:
+		case <-time.After(time.Second):
+			t.Fatal("logging did not complete")
+		}
 	}
 }
 
