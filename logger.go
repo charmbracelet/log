@@ -335,7 +335,7 @@ func (l *Logger) With(keyvals ...any) *Logger {
 	st = *l.styles
 	l.mu.Unlock()
 	sl.b = bytes.Buffer{}
-	sl.mu = &sync.RWMutex{}
+	// Share the mutex with clones so writes to the shared output are serialized.
 	sl.helpers = &sync.Map{}
 	sl.fields = append(make([]any, 0, len(l.fields)+len(keyvals)), l.fields...)
 	sl.fields = append(sl.fields, keyvals...)
