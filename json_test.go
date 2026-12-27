@@ -132,6 +132,52 @@ func TestJson(t *testing.T) {
 	}
 }
 
+type typedNilError struct {
+	message string
+}
+
+func (e *typedNilError) Error() string {
+	return e.message
+}
+
+func TestJsonTypedNilError(t *testing.T) {
+	var err *typedNilError
+	cases := []struct {
+		name     string
+		key      any
+		value    any
+		expected string
+	}{
+		{
+			name:     "error",
+			key:      "error",
+			value:    err,
+			expected: `{"level":"info","msg":"message","error":"<nil>"}`,
+		},
+		{
+			name:     "slog value",
+			key:      "error",
+			value:    slogAnyValue(err),
+			expected: `{"level":"info","msg":"message","error":"<nil>"}`,
+		},
+		{
+			name:     "key",
+			key:      err,
+			value:    "value",
+			expected: `{"level":"info","msg":"message","<nil>":"value"}`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			logger := NewWithOptions(&buf, Options{Formatter: JSONFormatter})
+			logger.Info("message", tc.key, tc.value)
+			require.Equal(t, tc.expected+"\n", buf.String())
+		})
+	}
+}
+
 func TestJsonCaller(t *testing.T) {
 	var buf bytes.Buffer
 	l := New(colorprofile.NewWriter(&buf, os.Environ()))

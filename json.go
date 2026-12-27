@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"time"
 )
 
@@ -59,23 +60,61 @@ func (l *Logger) jsonFormatterRoot(jw *jsonWriter, key, value any) {
 func (l *Logger) jsonFormatterItem(jw *jsonWriter, key, value any) {
 	switch k := key.(type) {
 	case fmt.Stringer:
-		jw.objectKey(k.String())
+		if isNilValue(k) {
+			jw.objectKey(fmt.Sprint(k))
+		} else {
+			jw.objectKey(k.String())
+		}
 	case error:
-		jw.objectKey(k.Error())
+		if isNilValue(k) {
+			jw.objectKey(fmt.Sprint(k))
+		} else {
+			jw.objectKey(k.Error())
+		}
 	default:
 		jw.objectKey(fmt.Sprint(k))
 	}
 	switch v := value.(type) {
 	case error:
-		jw.objectValue(v.Error())
+		writeJSONError(jw, v)
 	case slogLogValuer:
-		l.writeSlogValue(jw, v.LogValue())
+		if isNilValue(v) {
+			jw.objectValue(fmt.Sprint(v))
+		} else {
+			l.writeSlogValue(jw, v.LogValue())
+		}
 	case slogValue:
 		l.writeSlogValue(jw, v.Resolve())
 	case fmt.Stringer:
-		jw.objectValue(v.String())
+		if isNilValue(v) {
+			jw.objectValue(fmt.Sprint(v))
+		} else {
+			jw.objectValue(v.String())
+		}
 	default:
 		jw.objectValue(v)
+	}
+}
+
+func writeJSONError(jw *jsonWriter, err error) {
+	if isNilValue(err) {
+		jw.objectValue(fmt.Sprint(err))
+		return
+	}
+	jw.objectValue(err.Error())
+}
+
+func isNilValue(v any) bool {
+	if v == nil {
+		return true
+	}
+
+	rv := reflect.ValueOf(v)
+	switch rv.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
+		return rv.IsNil()
+	default:
+		return false
 	}
 }
 
@@ -91,7 +130,7 @@ func (l *Logger) writeSlogValue(jw *jsonWriter, v slogValue) {
 		a := v.Any()
 		_, jm := a.(json.Marshaler)
 		if err, ok := a.(error); ok && !jm {
-			jw.objectValue(err.Error())
+			writeJSONError(jw, err)
 		} else {
 			jw.objectValue(a)
 		}
