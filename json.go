@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func (l *Logger) jsonFormatter(keyvals ...any) {
+func (l *Logger) jsonFormatter(headerLen int, keyvals ...any) {
 	jw := &jsonWriter{w: &l.b}
 	jw.start()
 
@@ -15,11 +15,19 @@ func (l *Logger) jsonFormatter(keyvals ...any) {
 	for i < len(keyvals) {
 		switch kv := keyvals[i].(type) {
 		case slogAttr:
-			l.jsonFormatterRoot(jw, kv.Key, kv.Value)
+			if i < headerLen {
+				l.jsonFormatterRoot(jw, kv.Key, kv.Value)
+			} else {
+				l.jsonFormatterItem(jw, kv.Key, kv.Value)
+			}
 			i++
 		default:
 			if i+1 < len(keyvals) {
-				l.jsonFormatterRoot(jw, keyvals[i], keyvals[i+1])
+				if i < headerLen {
+					l.jsonFormatterRoot(jw, keyvals[i], keyvals[i+1])
+				} else {
+					l.jsonFormatterItem(jw, keyvals[i], keyvals[i+1])
+				}
 			}
 			i += 2
 		}

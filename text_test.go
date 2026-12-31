@@ -225,6 +225,17 @@ func TestTextHelper(t *testing.T) {
 	assert.Equal(t, fmt.Sprintf("INFO  <log/%s:%d> helper func\n", filepath.Base(file), line-1), buf.String())
 }
 
+func TestTextReservedKeyvals(t *testing.T) {
+	var buf bytes.Buffer
+	logger := New(&buf)
+	logger.Info("test", "level", "foo", "anything-else", "bar")
+	assert.Equal(t, "INFO  test level=foo anything-else=bar\n", buf.String())
+
+	buf.Reset()
+	logger.Info("test", "level", DebugLevel, "time", "noon", "msg", "extra", "prefix", "p", "caller", "c")
+	assert.Equal(t, "INFO  test level=debug time=noon msg=extra prefix=p caller=c\n", buf.String())
+}
+
 func TestTextFatal(t *testing.T) {
 	var buf bytes.Buffer
 	logger := New(&buf)

@@ -208,6 +208,14 @@ func TestJsonCustomKey(t *testing.T) {
 	require.Equal(t, "{\"other-time\":\"0002/01/01 00:00:00\",\"level\":\"info\",\"msg\":\"info\"}\n", buf.String())
 }
 
+func TestJsonReservedKeyvals(t *testing.T) {
+	var buf bytes.Buffer
+	logger := New(colorprofile.NewWriter(&buf, os.Environ()))
+	logger.SetFormatter(JSONFormatter)
+	logger.Info("test", "level", "foo", "anything-else", "bar")
+	require.Equal(t, "{\"level\":\"info\",\"msg\":\"test\",\"level\":\"foo\",\"anything-else\":\"bar\"}\n", buf.String())
+}
+
 func TestJsonWriter(t *testing.T) {
 	testCases := []struct {
 		name     string

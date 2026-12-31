@@ -109,6 +109,8 @@ func (l *Logger) handle(level Level, ts time.Time, frames []runtime.Frame, msg a
 		}
 	}
 
+	headerLen := len(kvs)
+
 	// append logger fields
 	kvs = append(kvs, l.fields...)
 	if len(l.fields)%2 != 0 {
@@ -127,11 +129,11 @@ func (l *Logger) handle(level Level, ts time.Time, frames []runtime.Frame, msg a
 	case LogfmtFormatter:
 		l.logfmtFormatter(kvs...)
 	case JSONFormatter:
-		l.jsonFormatter(kvs...)
+		l.jsonFormatter(headerLen, kvs...)
 	case TextFormatter:
 		fallthrough
 	default:
-		l.textFormatter(kvs...)
+		l.textFormatter(headerLen, kvs...)
 	}
 
 	// WriteTo will reset the buffer
