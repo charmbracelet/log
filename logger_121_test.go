@@ -153,6 +153,30 @@ func TestSlogWithGroup(t *testing.T) {
 	}
 }
 
+func TestSlogRecordTime(t *testing.T) {
+	var buf bytes.Buffer
+	h := New(&buf)
+	h.SetReportTimestamp(true)
+	h.SetTimeFormat(time.RFC3339)
+	h.SetTimeFunction(func(ts time.Time) time.Time { return ts.Add(time.Hour) })
+
+	for _, tc := range []struct {
+		name     string
+		ts       time.Time
+		expected string
+	}{
+		{"zero", time.Time{}, "INFO  message\n"},
+		{"nonzero", time.Unix(0, 0).UTC(), "1970-01-01T01:00:00Z INFO  message\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			buf.Reset()
+			err := h.Handle(context.Background(), slog.NewRecord(tc.ts, slog.LevelInfo, "message", 0))
+			assert.NoError(t, err)
+			assert.Equal(t, tc.expected, buf.String())
+		})
+	}
+}
+
 func TestSlogCustomLevel(t *testing.T) {
 	var buf bytes.Buffer
 	cases := []struct {

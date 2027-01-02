@@ -43,7 +43,11 @@ func (l *Logger) Handle(ctx context.Context, record slog.Record) error {
 	// Get the caller frame using the record's PC.
 	frames := runtime.CallersFrames([]uintptr{record.PC})
 	frame, _ := frames.Next()
-	l.handle(Level(record.Level), l.timeFunc(record.Time), []runtime.Frame{frame}, record.Message, fields...)
+	ts := record.Time
+	if !ts.IsZero() {
+		ts = l.timeFunc(ts)
+	}
+	l.handle(Level(record.Level), ts, []runtime.Frame{frame}, record.Message, fields...)
 	return nil
 }
 
