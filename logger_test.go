@@ -287,3 +287,18 @@ func TestCustomLevel(t *testing.T) {
 	l.Logf(level500, "foo")
 	assert.Equal(t, "foo\n", buf.String())
 }
+
+func TestFailedWriteDoesNotCarryOverToNextOutput(t *testing.T) {
+	reader, writer := io.Pipe()
+	assert.NoError(t, reader.Close())
+	defer writer.Close()
+
+	l := New(writer)
+	l.SetColorProfile(colorprofile.TrueColor)
+	l.Print("first")
+
+	var buf bytes.Buffer
+	l.SetOutput(&buf)
+	l.Print("second")
+	assert.Equal(t, "second\n", buf.String())
+}

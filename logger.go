@@ -2,7 +2,6 @@ package log
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -134,14 +133,10 @@ func (l *Logger) handle(level Level, ts time.Time, frames []runtime.Frame, msg a
 		l.textFormatter(kvs...)
 	}
 
-	// WriteTo will reset the buffer
+	// WriteTo leaves unwritten bytes in the buffer on error. Don't
+	// prepend them to the next record, which may go to another output.
 	if _, err := l.b.WriteTo(&l.w); err != nil {
-		if errors.Is(err, io.ErrShortWrite) {
-			// Reset the buffer even if the lengths don't match up. If we're
-			// using colorprofile's Writer, it will strip the ansi sequences based on
-			// the color profile which can cause this error.
-			l.b.Reset()
-		}
+		l.b.Reset()
 	}
 }
 
